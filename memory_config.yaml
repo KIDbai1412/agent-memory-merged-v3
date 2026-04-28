@@ -1,0 +1,376 @@
+# 智能体记忆系统配置 v3.1
+# 支持双层记忆架构：总体记忆 + 项目记忆
+
+# ============================================
+# 基础配置
+# ============================================
+memory_system:
+  version: "3.1.0"
+
+  project:
+    name: "项目名称"
+    description: "项目描述"
+    created_at: "2024-01-01"
+
+# ============================================
+# 双层记忆架构配置（核心）
+# ============================================
+architecture:
+  # 是否启用双层架构
+  enabled: true
+
+  # 总体记忆配置
+  global:
+    # 总体记忆路径（可配置）
+    # 支持: 环境变量、绝对路径、用户目录(~)
+    path:
+      # 默认路径
+      default: "~/.agent_memory"
+
+      # 环境变量名（优先级最高）
+      env_var: "AGENT_MEMORY_GLOBAL_PATH"
+
+      # 配置文件中的覆盖路径
+      # override: "D:/memory_store"
+
+    # 总体记忆范围
+    scope: "global"
+
+    # 自动同步到项目
+    auto_sync: true
+
+    # 同步间隔（秒）
+    sync_interval: 300
+
+  # 项目记忆配置
+  project:
+    # 项目记忆路径（相对于项目根目录）
+    path: ".memory"
+
+    # 项目记忆范围
+    scope: "project"
+
+    # 是否从总体记忆继承
+    inherit_from_global: true
+
+    # 继承的记忆类型
+    inherit_types:
+      - "preference"
+      - "pattern"
+      - "procedural"
+
+# ============================================
+# 存储配置
+# ============================================
+storage:
+  # 双重存储
+  dual_storage: true
+
+  # Markdown存储（人类可读）
+  markdown:
+    enabled: true
+    format: "readable"
+    include_metrics: true
+
+  # JSON存储（程序可读）
+  json:
+    enabled: true
+    validate_schema: true
+    pretty_print: true
+
+  # 总体记忆目录结构
+  global_structure:
+    base: "{global_path}"
+    directories:
+      preferences: "preferences"     # 用户偏好
+      patterns: "patterns"           # 成功模式
+      knowledge: "knowledge"         # 通用知识
+      procedural: "procedural"       # 通用流程
+      json_memories: "json_memories" # JSON存储
+      indexes: "indexes"             # 索引
+      archive: "archive"             # 归档
+
+  # 项目记忆目录结构
+  project_structure:
+    base: ".memory"
+    directories:
+      decisions: "decisions"         # 项目决策
+      episodic: "episodic"           # 项目事件
+      config: "config"               # 项目配置
+      milestones: "milestones"       # 项目里程碑
+      json_memories: "json_memories" # JSON存储
+      indexes: "indexes"             # 索引
+      archive: "archive"             # 归档
+
+  # 容量限制
+  limits:
+    global:
+      max_total: 50000
+      max_per_type: 10000
+    project:
+      max_total: 10000
+      max_per_type: 2000
+
+# ============================================
+# 层级判断规则
+# ============================================
+scope_detection:
+  enabled: true
+
+  # 总体记忆标记词
+  global_markers:
+    - "我喜欢"
+    - "我偏好"
+    - "习惯"
+    - "一般用"
+    - "通常"
+    - "总是"
+    - "标准"
+    - "最佳实践"
+    - "通用"
+
+  # 项目记忆标记词
+  project_markers:
+    - "今天"
+    - "昨天"
+    - "这个项目"
+    - "本项目"
+    - "当前项目"
+    - "修复了"
+    - "完成了"
+    - "决定使用"
+    - "选择了"
+    - "我们的"
+
+  # 类型默认层级
+  type_defaults:
+    preference: "global"
+    pattern: "global"
+    procedural: "global"    # 可被标记词覆盖
+    knowledge: "global"     # 可被标记词覆盖
+    decision: "project"
+    episodic: "project"
+    config: "project"
+    milestone: "project"
+
+# ============================================
+# 检索配置
+# ============================================
+recall:
+  # 默认搜索范围
+  default_scope: "all"      # global / project / all
+
+  # 结果优先级
+  priority:
+    - "project"              # 项目记忆优先显示
+    - "global"               # 总体记忆次之
+
+  # 合并策略
+  merge_strategy: "priority" # priority / combined
+
+  methods:
+    keyword:
+      enabled: true
+      algorithm: "tfidf"
+      fuzzy_match: true
+
+    timeline:
+      enabled: true
+      supports_relative: true
+
+    category:
+      enabled: true
+
+    association:
+      enabled: true
+      max_depth: 3
+
+  # 排序权重
+  ranking:
+    relevance_weight: 0.4
+    strength_weight: 0.3
+    scope_weight: 0.2        # 项目记忆权重加成
+    freshness_weight: 0.1
+
+# ============================================
+# 遗忘曲线配置
+# ============================================
+forgetting:
+  enabled: true
+
+  # 衰减公式
+  formula:
+    type: "power_decay"
+    base_coefficient: 0.5
+    decay_exponent: 1.0
+
+  # 不同层级的参数
+  scope_params:
+    global:
+      base_half_life: 14         # 总体记忆半衰期更长
+      min_retention: 0.15        # 更高的保留阈值
+      strength_decay_rate: 0.8   # 更慢的衰减
+    project:
+      base_half_life: 7          # 项目记忆正常衰减
+      min_retention: 0.1
+      strength_decay_rate: 1.0
+
+  # SM-2配置
+  sm2:
+    enabled: true
+    min_easiness: 1.3
+    default_easiness: 2.5
+
+# ============================================
+# 巩固配置
+# ============================================
+consolidation:
+  triggers:
+    session_end: true
+    threshold_reached: true
+    explicit_request: true
+
+  # 不同层级的巩固策略
+  scope_strategy:
+    global:
+      auto_consolidate: false    # 总体记忆需显式巩固
+      strength_boost: 1.3        # 更高的强度提升
+      half_life_multiplier: 1.8
+      optimal_times:
+        - time: "22:00"
+          benefit: 1.4
+    project:
+      auto_consolidate: true     # 项目记忆自动巩固
+      strength_boost: 1.2
+      half_life_multiplier: 1.5
+      optimal_times:
+        - time: "session_end"
+          benefit: 1.2
+
+# ============================================
+# 同步配置
+# ============================================
+sync:
+  enabled: true
+
+  # 同步方向
+  direction: "global_to_project"
+
+  # 同步内容
+  sync_types:
+    - "preference"
+    - "pattern"
+    - "procedural"
+
+  # 同步条件
+  conditions:
+    - "project_init"
+    - "session_start"
+    - "explicit_request"
+
+  # 冲突解决
+  conflict_resolution: "project_wins"  # project_wins / global_wins / merge
+
+# ============================================
+# 自动编码配置
+# ============================================
+auto_encoding:
+  enabled: true
+  auto_scope_detection: true
+
+  # 类型检测
+  type_markers:
+    episodic: ["修复", "解决", "完成", "实现", "发现", "遇到", "今天", "昨天"]
+    procedural: ["步骤", "流程", "方法", "过程", "先", "然后", "最后"]
+    preference: ["喜欢", "偏好", "习惯", "倾向", "更喜欢", "一般用"]
+    decision: ["决定", "选择", "采用", "因为", "原因是", "考虑到"]
+    config: ["配置", "设置", "地址", "URL", "API"]
+
+  # 重要性检测
+  importance_detection:
+    high:
+      markers: ["重要", "关键", "必须", "记住", "切记", "核心"]
+      importance: 9
+    medium:
+      markers: ["注意", "需要", "建议", "推荐", "最好"]
+      importance: 6
+    low:
+      markers: ["顺便", "可能", "也许", "大概"]
+      importance: 3
+    default: 5
+
+# ============================================
+# 索引配置
+# ============================================
+index:
+  auto_update: true
+  update_interval: 300
+
+  types:
+    keyword: true
+    timeline: true
+    category: true
+    association: true
+
+  # 不同层级的索引策略
+  scope_index:
+    global:
+      cache_size: 1000
+      update_on_change: false    # 总体记忆索引不频繁更新
+    project:
+      cache_size: 500
+      update_on_change: true     # 项目记忆索引实时更新
+
+# ============================================
+# 导出导入配置
+# ============================================
+export:
+  auto_backup: true
+  backup_interval: 7
+
+  # 不同层级的备份策略
+  scope_backup:
+    global:
+      interval: 14           # 总体记忆两周备份一次
+      retention: 10          # 保留10个备份
+    project:
+      interval: 7            # 项目记忆每周备份一次
+      retention: 5
+
+  format: "json"
+  include_metrics: true
+
+# ============================================
+# 日志配置
+# ============================================
+logging:
+  level: "INFO"
+  file: "memory.log"
+  max_size: "10MB"
+  backup_count: 3
+
+  # 记录层级相关操作
+  log_scope_operations: true
+
+# ============================================
+# 高级配置
+# ============================================
+advanced:
+  # 跨层级关联
+  cross_scope_association: true
+
+  # 内存缓存
+  cache:
+    global:
+      enabled: true
+      size_mb: 50
+      ttl_seconds: 3600
+    project:
+      enabled: true
+      size_mb: 30
+      ttl_seconds: 1800
+
+  # 并行处理
+  parallel:
+    enabled: true
+    workers: 4
